@@ -90,7 +90,6 @@
     };
   };
 
-
   # Enable Jellyfin media server
   services.jellyfin.enable = true;
 
@@ -100,7 +99,14 @@
     # Replace the device value with your NFS server:path
     device = "truenas.internal:/mnt/epyc/Medien";
     fsType = "nfs";
-    options = [ "rw" "vers=4" "noatime" ];
+    options = [ "rw" "vers=4" "noatime" "x-systemd.automount" "noauto" "x-systemd.idle-timeout=600" "_netdev" ];
+  };
+
+  fileSystems."/media/archive" = {
+    # Replace the device value with your NFS server:path
+    device = "truenas.internal:/mnt/epyc/Dokumentenarchiv";
+    fsType = "nfs";
+    options = [ "rw" "vers=4" "noatime" "_netdev" ];
   };
 
   # Fixes for longhorn
@@ -123,6 +129,39 @@
   #   enable = true;
   #   pulse.enable = true;
   # };
+
+  # paperless-ng document management system
+  services.paperless = {
+    enable = true;
+    address = "0.0.0.0";
+    mediaDir = "/media/archive/documents";
+    # dataDir defaults to /var/lib/paperless — kept local for permissions & performance
+    consumptionDirIsPublic = true;
+    settings = {
+      PAPERLESS_CONSUMER_IGNORE_PATTERN = [
+        ".DS_STORE/*"
+        "desktop.ini"
+      ];
+      PAPERLESS_OCR_LANGUAGE = "deu+eng";
+      PAPERLESS_OCR_USER_ARGS = {
+        optimize = 1;
+        pdfa_image_compression = "lossless";
+      };
+      PAPERLESS_URL = "https://paperless.kaufmann.pw";
+      PAPERLESS_TRUSTED_PROXIES = "192.168.50.0/24";
+      PAPERLESS_ALLOWED_HOSTS = "*";
+    };
+  };
+
+  # Ensure all paperless services wait for the NFS archive mount
+  systemd.services.paperless-scheduler.after = [ "media-archive.mount" ];
+  systemd.services.paperless-scheduler.requires = [ "media-archive.mount" ];
+  systemd.services.paperless-consumer.after = [ "media-archive.mount" ];
+  systemd.services.paperless-consumer.requires = [ "media-archive.mount" ];
+  systemd.services.paperless-task-queue.after = [ "media-archive.mount" ];
+  systemd.services.paperless-task-queue.requires = [ "media-archive.mount" ];
+  systemd.services.paperless-web.after = [ "media-archive.mount" ];
+  systemd.services.paperless-web.requires = [ "media-archive.mount" ];
 
   # Enable touchpad support (enabled default in most desktopManager).
   # services.libinput.enable = true;
