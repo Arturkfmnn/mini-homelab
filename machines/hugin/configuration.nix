@@ -2,7 +2,7 @@
 # your system. Help is available in the configuration.nix(5) man page, on
 # https://search.nixos.org/options and in the NixOS manual (`nixos-help`).
 
-{ config, lib, pkgs, ... }:
+{ config, lib, pkgs, nixpkgs-unstable, ... }:
 
 {
   imports =
@@ -18,6 +18,16 @@
   };
 
   nixpkgs.config.allowUnfree = true;
+
+  nixpkgs.overlays = [
+    (final: prev: let
+      unstable = nixpkgs-unstable.legacyPackages.${pkgs.system};
+    in {
+      jellyfin = unstable.jellyfin;
+      jellyfin-web = unstable.jellyfin-web;
+      jellyfin-ffmpeg = unstable.jellyfin-ffmpeg;
+    })
+  ];
 
   # https://wiki.nixos.org/wiki/Jellyfin#Intro_Skipper_plugin
   # The below no longer seems to required, and if the latest version from https://github.com/intro-skipper/intro-skipper is used, then it should just work. Tested with jellyfin web, jellyfin media player and jellyfin on Android TV.
