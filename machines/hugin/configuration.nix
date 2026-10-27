@@ -53,6 +53,7 @@
   # Pick only one of the below networking options.
   # networking.wireless.enable = true;  # Enables wireless support via wpa_supplicant.
   networking.networkmanager.enable = true;  # Easiest to use and most distros use this by default.
+  networking.tempAddresses = "disabled";
 
   # Set your time zone.
   time.timeZone = "Europe/Berlin";
@@ -97,14 +98,14 @@
   services.rpcbind.enable = true; # needed for NFS
   fileSystems."/media/pool" = {
     # Replace the device value with your NFS server:path
-    device = "truenas.internal:/mnt/epyc/Medien";
+    device = "192.168.50.10:/mnt/epyc/Medien";
     fsType = "nfs";
     options = [ "rw" "vers=4" "noatime" "x-systemd.automount" "noauto" "x-systemd.idle-timeout=600" "_netdev" ];
   };
 
   fileSystems."/media/archive" = {
     # Replace the device value with your NFS server:path
-    device = "truenas.internal:/mnt/epyc/Dokumentenarchiv";
+    device = "192.168.50.10:/mnt/epyc/Dokumentenarchiv";
     fsType = "nfs";
     options = [ "rw" "vers=4" "noatime" "_netdev" ];
   };
