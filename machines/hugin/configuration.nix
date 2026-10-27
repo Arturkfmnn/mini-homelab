@@ -21,7 +21,7 @@
 
   nixpkgs.overlays = [
     (final: prev: let
-      unstable = nixpkgs-unstable.legacyPackages.${pkgs.system};
+      unstable = nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system};
     in {
       jellyfin = unstable.jellyfin;
       jellyfin-web = unstable.jellyfin-web;
