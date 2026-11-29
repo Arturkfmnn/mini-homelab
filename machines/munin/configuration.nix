@@ -17,10 +17,17 @@
     '';
   };
 
+  nixpkgs.config.allowUnfree = true;
+
   # Use the systemd-boot EFI boot loader.
   boot.loader.systemd-boot.enable = true;
+  boot.loader.systemd-boot.configurationLimit = 5;
   boot.loader.efi.canTouchEfiVariables = true;
+  hardware.cpu.intel.updateMicrocode = true;
   boot.kernelPackages = pkgs.linuxPackages_latest;
+
+  # Server configuration
+  zramSwap.enable = true;
 
   networking.hostName = "munin"; # Define your hostname.
   # Pick only one of the below networking options.
@@ -55,17 +62,6 @@
   # services.xserver.xkb.layout = "us";
   # services.xserver.xkb.options = "eurosign:e,caps:escape";
 
-  # Enable CUPS to print documents.
-  # services.printing.enable = true;
-
-  # Enable sound.
-  # services.pulseaudio.enable = true;
-  # OR
-  # services.pipewire = {
-  #   enable = true;
-  #   pulse.enable = true;
-  # };
-
   # Enable touchpad support (enabled default in most desktopManager).
   # services.libinput.enable = true;
 
@@ -82,12 +78,10 @@
     ];
   };
 
-  # programs.firefox.enable = true;
-
   # List packages installed in system profile.
   # You can use https://search.nixos.org/ to find more packages (and options).
   environment.systemPackages = with pkgs; [
-    neovim # Do not forget to add an editor to edit configuration.nix! The Nano editor is also installed by default.
+    nano
     netcat-gnu
     wget
     git
@@ -95,6 +89,7 @@
     htop
     cifs-utils
     nfs-utils
+    openjdk25.headless
   ];
 
   # Some programs need SUID wrappers, can be configured further or are
@@ -118,6 +113,84 @@
 
   users.users.root.openssh.authorizedKeys.keys = [ "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQDHBPoCDAyJXU/o9QUK52/4bHP+y5STiw6i5KnGJo7LcyubljHPPiyHRb+JwtZ2unCgZZ/DLsluEtqfKqmUEc3uaGISQvpac4i392bS0S89yJDYl2qfZ6/vpTURSGfXkjvYinc4iY0OpkCuiIqv/t5rYL8SigQKUtxZsEWUO3gpLk7b6I611UiElnhPAYL1GZDRHETT8EapoYLxP6h3Wn6xLQ8iS9xK2Mw+DRtuJSZRPrG1sjmLEUt9vCUWigDw/+iLdQ/rlUPEXgdfQ91wnhzaurVkvXsZBBCGEm1mha84zxYqFxbe3Nd1Sghx/gdxWN8KvOUe1EYMBCO1CRg20AaYBj9DNhLLGSYmV91u7ypqv7LbdzJnE2LNE+xCG5+g80jTqIHZ6QBR+p7kWHd6SHV1+tiqpzjD6ON1rCmGldOdfbBsJx43TWm1lxm5bck+4rordwh3rfwVud7B2Y8tkXIxY/j/sbtyiQqhmzcmhgk3WnelPnqt87615ryugUaBalv5P0WhXitBFlxK7xVP1Aa71W1ykIwRQdeu/nILZCLDn4CCXwb9LewK7Y8rbr0TOJ0wfLZdX/5JZKr5F09/T55RNT/cfnH6lsIlCsWQnmTvdrbObDco6ZIKRIDDMyyJFeeXUSVGNtoIsP/2/4IYqt6ET3yC9TlD4QxPeaCKKFX5aw== artur@ak-aeon" ];
 
+  # Minecraft server
+  services.minecraft-servers = {
+    enable = true;
+    eula = true;
+    openFirewall = true;
+
+    servers.kaufmann = {
+      enable = true;
+      package = pkgs.fabricServers.fabric-26_3.override {
+        jre_headless = pkgs.openjdk25_headless;
+      };
+      jvmOpts = "-Xms3G -Xmx3G";
+      serverProperties = {
+        server-port = 43000;
+        difficulty = "peaceful";
+        gamemode = "survival";
+        max-players = 3;
+        motd = "Kaufmanns Minecraft server, yeeeehaaaaaa";
+        white-list = false;
+        allow-cheats = false;
+        simulation-distance = 6;
+        view-distance = 10;
+        enable-rcon = true;
+        "rcon.password" = "REDACTED"
+      };
+
+      symlinks = {
+        "mods/lithium.jar" = pkgs.fetchurl {
+          url = "https://cdn.modrinth.com/data/gvQqBUqZ/versions/Lal8mJGR/lithium-fabric-0.26.4%2Bmc26.3.jar";
+          sha512 = "033f85813b0bcafe848a55dd741b9b1a30685dcdf774a922507bf63716b16bfd0fc12856ffc4ca3c76a36f6dc73310a7dfdc4b6dc9e35c21a4482627b1d30b85";
+        };
+        "mods/ferritecore.jar" = pkgs.fetchurl {
+          url = "https://cdn.modrinth.com/data/uXXizFIs/versions/d5ddUdiB/ferritecore-9.0.0-fabric.jar";
+          sha512 = "d81fa97e11784c19d42f89c2f433831d007603dd7193cee45fa177e4a6a9c52b384b198586e04a0f7f63cd996fed713322578bde9a8db57e1188854ae5cbe584";
+        };
+        "mods/chunky.jar" = pkgs.fetchurl {
+          url = "https://cdn.modrinth.com/data/fALzjamp/versions/86FKD9qx/Chunky-Fabric-1.5.66.jar";
+          sha512 = "6f0323daa69d61bd3b3fbe9d8b713664d9b7c69182183f8dcff6362b43783639778a96e32215dbfd329588f06b60a5d93656dbb1d391c660db203482aa972d5e";
+        };
+        "mods/fabric-api.jar" = pkgs.fetchurl {
+          url = "https://cdn.modrinth.com/data/P7dR8mSH/versions/lPHkrIVF/fabric-api-0.167.0%2B26.3.jar";
+          sha512 = "c01532a9a46ae90f83fb57de265e884bbb46106a844e6d9db21d08d1713f360e0a987255d5d965697465fe3910798af6c5dcf64ed3d34e85064ca41b7bff3d20";
+        };
+      };
+    };
+  };
+
+  # Minecraft backup service
+  systemd.services.minecraft-backup-kaufmann = {
+    description = "Backup der Minecraft-Welt kaufmann";
+    path = with pkgs; [ mcrcon gnutar gzip findutils coreutils ];
+    script = ''
+      set -euo pipefail
+      BACKUP_DIR="/var/backups/minecraft/kaufmann"
+      mkdir -p "$BACKUP_DIR"
+
+      # Auto-Save kurz pausieren und laufende Chunks sauber speichern
+      mcrcon -H 127.0.0.1 -P 25575 -p REDACTED "save-off" "save-all flush" || true
+      trap 'mcrcon -H 127.0.0.1 -P 25575 -p REDACTED "save-on" || true' EXIT
+      sleep 2
+
+      # Welt-Ordner als Archiv sichern
+      tar -czf "$BACKUP_DIR/world-$(date +%Y-%m-%d_%H-%M).tar.gz" \
+        -C /srv/minecraft/kaufmann world
+
+      # Backups älter als 7 Tage aufräumen
+      find "$BACKUP_DIR" -type f -name "world-*.tar.gz" -mtime +7 -delete
+    '';
+  };
+
+  systemd.timers.minecraft-backup-kaufmann = {
+    description = "Tägliches Backup der Minecraft-Welt kaufmann";
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnCalendar = "04:00";
+      Persistent = true;
+    };
+  };
 
   # Open ports in the firewall.
   # networking.firewall.allowedTCPPorts = [ ... ];

@@ -7,10 +7,11 @@
     # Disko for disk management
     disko.url = "github:nix-community/disko";
     disko.inputs.nixpkgs.follows = "nixpkgs";
+    # Minecraft
+    nix-minecraft.url = "github:Infinidoge/nix-minecraft";
   };
 
-  outputs = { self, nixpkgs, nixpkgs-unstable, disko, ... }@inputs: let
-    # Define your machines here
+  outputs = { self, nixpkgs, nixpkgs-unstable, disko, nix-minecraft, ... }@inputs: let
     machines = [
       "hugin"
       "munin"
@@ -21,15 +22,16 @@
       value = nixpkgs.lib.nixosSystem {
         specialArgs = {
           meta = { hostname = name; };
-          inherit nixpkgs-unstable;
+          inherit inputs nixpkgs-unstable;
         };
         system = "x86_64-linux";
         modules = [
           # Modules
           disko.nixosModules.disko
+          nix-minecraft.nixosModules.minecraft-servers
+          { nixpkgs.overlays = [ nix-minecraft.overlay ]; }
           ./machines/${name}/hardware-configuration.nix
           ./machines/${name}/configuration.nix
-          # Add disko-config if it exists for the machine
         ] ++ (if builtins.pathExists ./machines/${name}/disko-config.nix
               then [ ./machines/${name}/disko-config.nix ]
               else []);
