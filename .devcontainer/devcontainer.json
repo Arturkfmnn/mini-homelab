@@ -1,13 +1,13 @@
 {
-	"image": "ubuntu:rolling",
+	"image": "ubuntu:26.04",
 	"postCreateCommand": "bash .devcontainer/install-dependencies.sh",
 	"customizations": {
 		"vscode": {
 			"extensions": [
 				"redhat.vscode-yaml",
-				"Gruntfuggly.todo-tree",
 				"shardulm94.trailing-spaces",
-				"jnoortheen.nix-ide"
+				"jnoortheen.nix-ide",
+				"jaketcooper.minecraft-rcon"
 			]
 		}
 	},
