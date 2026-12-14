@@ -32,7 +32,7 @@ fi
 echo "Building configuration locally and deploying to remote host..."
 
 # Build locally, deploy remotely (without --build-host to avoid localhost SSH issues)
-nix --extra-experimental-features nix-command --extra-experimental-features flakes \
+nix --no-sandbox --extra-experimental-features nix-command --extra-experimental-features flakes \
     run nixpkgs#nixos-rebuild -- switch \
 	--flake .#$MACHINE \
     --target-host $TARGET_HOST
