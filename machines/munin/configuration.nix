@@ -5,6 +5,26 @@
 { config, lib, pkgs, ... }:
 
 {
+  sops = {
+    defaultSopsFile = ../../secrets/munin.yaml;
+    age.keyFile = "/var/lib/sops-nix/munin-key.txt";
+    secrets.hashedPassword.neededForUsers = true;
+    secrets.minecraftRconPassword = {
+      owner = "minecraft";
+      group = "minecraft";
+      mode = "0400";
+    };
+    templates."minecraft-rcon.env" = {
+      content = ''
+        RCON_PASSWORD=${config.sops.placeholder.minecraftRconPassword}
+      '';
+      owner = "minecraft";
+      group = "minecraft";
+      mode = "0400";
+      restartUnits = [ "minecraft-server-kaufmann.service" ];
+    };
+  };
+
   imports =
     [ # Include the results of the hardware scan.
       ./hardware-configuration.nix
@@ -72,7 +92,7 @@
     packages = with pkgs; [
       tree
     ];
-    hashedPassword = "!"
+    hashedPasswordFile = config.sops.secrets.hashedPassword.path;
     openssh.authorizedKeys.keys = [
       "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQDHBPoCDAyJXU/o9QUK52/4bHP+y5STiw6i5KnGJo7LcyubljHPPiyHRb+JwtZ2unCgZZ/DLsluEtqfKqmUEc3uaGISQvpac4i392bS0S89yJDYl2qfZ6/vpTURSGfXkjvYinc4iY0OpkCuiIqv/t5rYL8SigQKUtxZsEWUO3gpLk7b6I611UiElnhPAYL1GZDRHETT8EapoYLxP6h3Wn6xLQ8iS9xK2Mw+DRtuJSZRPrG1sjmLEUt9vCUWigDw/+iLdQ/rlUPEXgdfQ91wnhzaurVkvXsZBBCGEm1mha84zxYqFxbe3Nd1Sghx/gdxWN8KvOUe1EYMBCO1CRg20AaYBj9DNhLLGSYmV91u7ypqv7LbdzJnE2LNE+xCG5+g80jTqIHZ6QBR+p7kWHd6SHV1+tiqpzjD6ON1rCmGldOdfbBsJx43TWm1lxm5bck+4rordwh3rfwVud7B2Y8tkXIxY/j/sbtyiQqhmzcmhgk3WnelPnqt87615ryugUaBalv5P0WhXitBFlxK7xVP1Aa71W1ykIwRQdeu/nILZCLDn4CCXwb9LewK7Y8rbr0TOJ0wfLZdX/5JZKr5F09/T55RNT/cfnH6lsIlCsWQnmTvdrbObDco6ZIKRIDDMyyJFeeXUSVGNtoIsP/2/4IYqt6ET3yC9TlD4QxPeaCKKFX5aw== artur@ak-aeon"
     ];
@@ -118,6 +138,7 @@
     enable = true;
     eula = true;
     openFirewall = true;
+    environmentFile = config.sops.templates."minecraft-rcon.env".path;
 
     servers.kaufmann = {
       enable = true;
@@ -127,7 +148,7 @@
       jvmOpts = "-Xms3G -Xmx3G";
       serverProperties = {
         server-port = 43000;
-        difficulty = "peaceful";
+        difficulty = "easy";
         gamemode = "survival";
         max-players = 3;
         motd = "Kaufmanns Minecraft server, yeeeehaaaaaa";
@@ -136,7 +157,7 @@
         simulation-distance = 6;
         view-distance = 10;
         enable-rcon = true;
-        "rcon.password" = "REDACTED"
+        "rcon.password" = "@RCON_PASSWORD@";
       };
 
       symlinks = {
@@ -164,14 +185,15 @@
   systemd.services.minecraft-backup-kaufmann = {
     description = "Backup der Minecraft-Welt kaufmann";
     path = with pkgs; [ mcrcon gnutar gzip findutils coreutils ];
+    serviceConfig.EnvironmentFile = config.sops.templates."minecraft-rcon.env".path;
     script = ''
       set -euo pipefail
       BACKUP_DIR="/var/backups/minecraft/kaufmann"
       mkdir -p "$BACKUP_DIR"
 
       # Auto-Save kurz pausieren und laufende Chunks sauber speichern
-      mcrcon -H 127.0.0.1 -P 25575 -p REDACTED "save-off" "save-all flush" || true
-      trap 'mcrcon -H 127.0.0.1 -P 25575 -p REDACTED "save-on" || true' EXIT
+      mcrcon -H 127.0.0.1 -P 25575 -p "$RCON_PASSWORD" "save-off" "save-all flush" || true
+      trap 'mcrcon -H 127.0.0.1 -P 25575 -p "$RCON_PASSWORD" "save-on" || true' EXIT
       sleep 2
 
       # Welt-Ordner als Archiv sichern
