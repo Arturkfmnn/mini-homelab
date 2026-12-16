@@ -110,6 +110,7 @@
     cifs-utils
     nfs-utils
     openjdk25.headless
+    mcrcon
   ];
 
   # Some programs need SUID wrappers, can be configured further or are
